@@ -46,3 +46,9 @@ as $$
   delete from public.wishes where created_at < now() - interval '30 days';
   delete from public.ornaments where created_at < now() - interval '30 days';
 $$;
+
+-- Only the server-side service role may invoke the cleanup function.
+revoke all on function public.delete_expired_community_content() from public;
+revoke all on function public.delete_expired_community_content() from anon;
+revoke all on function public.delete_expired_community_content() from authenticated;
+grant execute on function public.delete_expired_community_content() to service_role;
