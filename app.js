@@ -1,1 +1,134 @@
-const $=s=>document.querySelector(s);const wishes=[];function render(){const root=$('#wishes');if(!wishes.length)return;root.innerHTML=wishes.map((w,i)=>'<article class="wish">'+esc(w.text)+'<small>— '+esc(w.name)+'</small><button class="react" data-i="'+i+'" data-r="heart">❤️ '+w.heart+'</button><button class="react" data-i="'+i+'" data-r="laugh">😂 '+w.laugh+'</button><button class="react" data-i="'+i+'" data-r="cry">😢 '+w.cry+'</button></article>').join('')}function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}$('#wishForm').addEventListener('submit',e=>{e.preventDefault();const text=$('#wishText').value.trim();if(!text)return;const anon=$('#anon').checked;wishes.unshift({text,name:anon?['Thỏ Bông Mùa Đông','Cục Bông Tuyết','Gấu Ngủ Đông','Tuần Lộc Lém Lỉnh'][Math.floor(Math.random()*4)]:($('#nickname').value.trim()||'Một người bạn'),heart:0,laugh:0,cry:0});$('#wishText').value='';$('#wishStatus').textContent='✨ Điều ước đã được gửi vào túi phép màu!';render();$('#tui').scrollIntoView({behavior:'smooth'})});$('#wishes').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const w=wishes[+b.dataset.i];w[{heart:'heart',laugh:'laugh',cry:'cry'}[b.dataset.r]]++;render()});$('#decorate').onclick=()=>$('#modal').classList.add('open');$('#close').onclick=()=>$('#modal').classList.remove('open');$('#addOrn').onclick=()=>{const v=$('#ornText').value.trim();if(!v)return;const n=document.createElement('i');n.className='orn';n.textContent=['✦','●','✧'][Math.floor(Math.random()*3)];n.style.left=(20+Math.random()*60)+'%';n.style.top=(100+Math.random()*280)+'px';n.style.color=['#f4d58e','#d98c83','#e9b96c'][Math.floor(Math.random()*3)];$('.tree').append(n);$('#ornText').value='';$('#modal').classList.remove('open');$('#wishStatus').textContent='✨ Quả châu của bạn đã được treo lên cây!' };$('#sound').onclick=()=>{$('#sound').innerHTML='♫ <span>Nhạc đang tắt</span>';$('#sound').title='Trình duyệt sẽ phát nhạc sau khi được bổ sung tệp nhạc phù hợp.'};
+const $ = (s) => document.querySelector(s);
+const visitorId = (() => {
+  let id = localStorage.getItem("ccx-visitor");
+  if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()); localStorage.setItem("ccx-visitor", id); }
+  return id;
+})();
+let wishes = [];
+let ornaments = [];
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+function showStatus(message, error = false) {
+  $("#wishStatus").textContent = message;
+  $("#wishStatus").style.color = error ? "#ffb8b8" : "var(--gold)";
+}
+function renderWishes() {
+  const root = $("#wishes");
+  if (!wishes.length) {
+    root.innerHTML = '<div class="empty">🎁 Những điều ước đầu tiên đang chờ bạn viết nên.</div>';
+    return;
+  }
+  root.innerHTML = wishes.map(w => `
+    <article class="wish">
+      ${esc(w.text)}
+      <small>— ${esc(w.name)} · ${new Date(w.createdAt).toLocaleDateString("vi-VN")}</small>
+      <button class="react" data-id="${esc(w.id)}" data-r="heart">❤️ ${w.heart}</button>
+      <button class="react" data-id="${esc(w.id)}" data-r="laugh">😂 ${w.laugh}</button>
+      <button class="react" data-id="${esc(w.id)}" data-r="cry">😢 ${w.cry}</button>
+    </article>`).join("");
+}
+async function loadWishes() {
+  try {
+    const response = await fetch("/api/wishes");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Không tải được túi điều ước.");
+    wishes = data.wishes || [];
+    renderWishes();
+  } catch (error) {
+    showStatus(error.message, true);
+  }
+}
+async function loadOrnaments() {
+  try {
+    const response = await fetch("/api/ornaments");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Không tải được đồ trang trí.");
+    ornaments = data.ornaments || [];
+    const tree = $(".tree");
+    tree.querySelectorAll(".community-orn").forEach(node => node.remove());
+    ornaments.forEach(item => {
+      const node = document.createElement("i");
+      node.className = "orn community-orn";
+      node.textContent = item.symbol;
+      node.title = item.message;
+      node.style.left = item.x + "%";
+      node.style.top = item.y + "%";
+      node.style.color = item.color;
+      tree.append(node);
+    });
+  } catch (error) {
+    showStatus(error.message, true);
+  }
+}
+$("#wishForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const text = $("#wishText").value.trim();
+  if (!text) return;
+  const anonymous = $("#anon").checked;
+  const names = ["Thỏ Bông Mùa Đông", "Cục Bông Tuyết", "Gấu Ngủ Đông", "Tuần Lộc Lém Lỉnh"];
+  const name = anonymous
+    ? names[Math.floor(Math.random() * names.length)]
+    : ($("#nickname").value.trim() || "Một người bạn");
+  const button = event.submitter;
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/wishes", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, name })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Chưa gửi được điều ước.");
+    $("#wishText").value = "";
+    showStatus("✨ Điều ước đã được gửi vào túi phép màu!");
+    await loadWishes();
+    $("#tui").scrollIntoView({ behavior: "smooth" });
+  } catch (error) {
+    showStatus(error.message, true);
+  } finally { button.disabled = false; }
+});
+$("#wishes").addEventListener("click", async event => {
+  const button = event.target.closest("[data-r]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/wishes", {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ wishId: button.dataset.id, reaction: button.dataset.r, visitorId })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Chưa lưu được cảm xúc.");
+    await loadWishes();
+  } catch (error) {
+    showStatus(error.message, true);
+  } finally { button.disabled = false; }
+});
+$("#decorate").onclick = () => $("#modal").classList.add("open");
+$("#close").onclick = () => $("#modal").classList.remove("open");
+$("#addOrn").onclick = async () => {
+  const message = $("#ornText").value.trim();
+  if (!message) return;
+  const button = $("#addOrn");
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/ornaments", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Chưa treo được quả châu.");
+    $("#ornText").value = "";
+    $("#modal").classList.remove("open");
+    showStatus("✨ Quả châu của bạn đã được treo lên cây!");
+    await loadOrnaments();
+  } catch (error) {
+    showStatus(error.message, true);
+  } finally { button.disabled = false; }
+};
+$("#sound").onclick = () => {
+  $("#sound").innerHTML = '♫ <span>Nhạc đang tắt</span>';
+  $("#sound").title = "Nhạc nền sẽ được bật khi bổ sung tệp nhạc.";
+};
+loadWishes();
+loadOrnaments();
