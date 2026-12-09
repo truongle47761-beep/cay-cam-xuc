@@ -1,4 +1,4 @@
-import { db, json } from "./_supabase.js";
+import { db, json } from "../lib/supabase.js";
 
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
