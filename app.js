@@ -132,3 +132,5 @@ $("#sound").onclick = () => {
 };
 loadWishes();
 loadOrnaments();
+// Keep the shared community view fresh across visitors without requiring accounts.
+setInterval(() => { loadWishes(); loadOrnaments(); }, 25000);
