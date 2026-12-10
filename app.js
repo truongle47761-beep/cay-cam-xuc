@@ -41,7 +41,18 @@ function startChristmasMusic() {
 }
 function stopChristmasMusic() { musicOn = false; if (musicTimer) clearInterval(musicTimer); }
 
-function renderWishes() {
+
+function renderCommunityNotes() {
+  const root = $("#communityNotes");
+  if (!root) return;
+  if (!wishes.length) {
+    root.innerHTML = '<div class="empty">✨ Những lời nhắn đầu tiên sắp xuất hiện ở đây.</div>';
+    return;
+  }
+  const picks = [...wishes].sort(() => Math.random() - .5).slice(0, Math.min(4, wishes.length));
+  root.innerHTML = picks.map(w => '<article class="community-note"><p>“' + esc(w.text) + '”</p><small>✦ ' + esc(w.name) + '</small></article>').join("");
+}
+\nfunction renderWishes() {
   const root = $("#wishes");
   if (!wishes.length) {
     root.innerHTML = '<div class="empty">🎁 Những điều ước đầu tiên đang chờ bạn viết nên.</div>';
@@ -62,7 +73,7 @@ async function loadWishes() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Không tải được túi điều ước.");
     wishes = data.wishes || [];
-    renderWishes();
+    renderWishes();\n    renderCommunityNotes();
   } catch (error) {
     showStatus(error.message, true);
   }
