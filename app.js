@@ -5,7 +5,8 @@ const visitorId = (() => {
   return id;
 })();
 let wishes = [];
-let ornaments = [];\nlet audioCtx = null; let musicTimer = null; let musicOn = false;
+let ornaments = [];
+let audioCtx = null; let musicTimer = null; let musicOn = false;
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -39,7 +40,8 @@ function startChristmasMusic() {
   play(); musicTimer = setInterval(play,720);
 }
 function stopChristmasMusic() { musicOn = false; if (musicTimer) clearInterval(musicTimer); }
-\nfunction renderWishes() {
+
+function renderWishes() {
   const root = $("#wishes");
   if (!wishes.length) {
     root.innerHTML = '<div class="empty">🎁 Những điều ước đầu tiên đang chờ bạn viết nên.</div>';
@@ -106,7 +108,8 @@ $("#wishForm").addEventListener("submit", async event => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Chưa gửi được điều ước.");
     $("#wishText").value = "";
-    showStatus("✨ Điều ước đã được gửi vào túi phép màu!");\n    celebrate("Ông già Noel đã nhận được điều ước của bạn! 🎅");
+    showStatus("✨ Điều ước đã được gửi vào túi phép màu!");
+    celebrate("Ông già Noel đã nhận được điều ước của bạn! 🎅");
     await loadWishes();
     $("#tui").scrollIntoView({ behavior: "smooth" });
   } catch (error) {
@@ -145,7 +148,8 @@ $("#addOrn").onclick = async () => {
     if (!response.ok) throw new Error(data.error || "Chưa treo được quả châu.");
     $("#ornText").value = "";
     $("#modal").classList.remove("open");
-    showStatus("✨ Quả châu của bạn đã được treo lên cây!");\n    celebrate("Ho ho ho! Ông già Noel vừa treo món quà cảm xúc lên cây! 🎁");
+    showStatus("✨ Quả châu của bạn đã được treo lên cây!");
+    celebrate("Ho ho ho! Ông già Noel vừa treo món quà cảm xúc lên cây! 🎁");
     await loadOrnaments();
   } catch (error) {
     showStatus(error.message, true);
