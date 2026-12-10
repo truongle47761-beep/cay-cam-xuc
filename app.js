@@ -5,7 +5,7 @@ const visitorId = (() => {
   return id;
 })();
 let wishes = [];
-let ornaments = [];
+let ornaments = [];\nlet audioCtx = null; let musicTimer = null; let musicOn = false;
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -14,7 +14,32 @@ function showStatus(message, error = false) {
   $("#wishStatus").textContent = message;
   $("#wishStatus").style.color = error ? "#ffb8b8" : "var(--gold)";
 }
-function renderWishes() {
+
+function celebrate(message) {
+  const flight = $("#santaFlight");
+  $("#santaMessage").textContent = message || "Ho ho ho! Một điều ước đang trên đường đến rồi!";
+  flight.classList.remove("fly"); void flight.offsetWidth; flight.classList.add("fly");
+  const stage = document.querySelector(".tree-stage");
+  if (stage) { stage.classList.remove("magic-burst"); void stage.offsetWidth; stage.classList.add("magic-burst"); }
+}
+function startChristmasMusic() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); musicOn = true;
+  const notes = [659.25,783.99,880,783.99,659.25,587.33,523.25,587.33]; let i = 0;
+  const play = () => {
+    if (!musicOn || !audioCtx) return;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = "sine"; osc.frequency.value = notes[i++ % notes.length];
+    gain.gain.setValueAtTime(.0001,audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.035,audioCtx.currentTime+.04);
+    gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.62);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime+.65);
+  };
+  play(); musicTimer = setInterval(play,720);
+}
+function stopChristmasMusic() { musicOn = false; if (musicTimer) clearInterval(musicTimer); }
+\nfunction renderWishes() {
   const root = $("#wishes");
   if (!wishes.length) {
     root.innerHTML = '<div class="empty">🎁 Những điều ước đầu tiên đang chờ bạn viết nên.</div>';
@@ -81,7 +106,7 @@ $("#wishForm").addEventListener("submit", async event => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Chưa gửi được điều ước.");
     $("#wishText").value = "";
-    showStatus("✨ Điều ước đã được gửi vào túi phép màu!");
+    showStatus("✨ Điều ước đã được gửi vào túi phép màu!");\n    celebrate("Ông già Noel đã nhận được điều ước của bạn! 🎅");
     await loadWishes();
     $("#tui").scrollIntoView({ behavior: "smooth" });
   } catch (error) {
@@ -120,15 +145,35 @@ $("#addOrn").onclick = async () => {
     if (!response.ok) throw new Error(data.error || "Chưa treo được quả châu.");
     $("#ornText").value = "";
     $("#modal").classList.remove("open");
-    showStatus("✨ Quả châu của bạn đã được treo lên cây!");
+    showStatus("✨ Quả châu của bạn đã được treo lên cây!");\n    celebrate("Ho ho ho! Ông già Noel vừa treo món quà cảm xúc lên cây! 🎁");
     await loadOrnaments();
   } catch (error) {
     showStatus(error.message, true);
   } finally { button.disabled = false; }
 };
 $("#sound").onclick = () => {
-  $("#sound").innerHTML = '♫ <span>Nhạc đang tắt</span>';
-  $("#sound").title = "Nhạc nền sẽ được bật khi bổ sung tệp nhạc.";
+  if (!musicOn) { startChristmasMusic(); $("#sound").innerHTML = '♫ <span>Đang phát</span>'; }
+  else { stopChristmasMusic(); $("#sound").innerHTML = '♫ <span>Nhạc</span>'; }
+};
+$("#writeSanta").onclick = () => $("#santaModal").classList.add("open");
+$("#santaClose").onclick = () => $("#santaModal").classList.remove("open");
+$("#sendSantaLetter").onclick = () => {
+  const letter = $("#santaLetter").value.trim();
+  if (!letter) { $("#santaLetter").focus(); return; }
+  $("#santaModal").classList.remove("open"); $("#santaLetter").value = "";
+  celebrate("Ông già Noel đang bay đến nhận lá thư của bạn! ✉️");
+  $("#santaReply").textContent = "🎅 Ho ho ho! Ông già Noel đã nhận được thư của bạn và cất thật cẩn thận vào túi quà Bắc Cực. Cảm ơn bạn đã chia sẻ điều ước. Mong phép màu sẽ ghé thăm bạn nhé!";
+  $("#santaReply").classList.add("show");
+};
+$("#receiveGift").onclick = () => {
+  celebrate("Ông già Noel mang quà đến cho bạn đây! 🎁");
+  const gifts = [
+    "🎁 Một chiếc hộp nhỏ mở ra: Mong bạn luôn có đủ can đảm để bắt đầu, đủ dịu dàng để yêu thương và đủ may mắn để gặp những điều tốt lành.",
+    "✨ Món quà của bạn là một lời nhắc: Bạn đã cố gắng rất nhiều rồi. Hãy tự hào về chính mình và đừng quên dành cho bản thân một cái ôm.",
+    "🔔 Bắc Cực gửi bạn một chút bình yên, một trái tim ấm áp và thật nhiều bất ngờ dễ thương trong năm mới!"
+  ];
+  $("#santaReply").textContent = gifts[Math.floor(Math.random() * gifts.length)];
+  $("#santaReply").classList.remove("show"); void $("#santaReply").offsetWidth; $("#santaReply").classList.add("show");
 };
 loadWishes();
 loadOrnaments();
